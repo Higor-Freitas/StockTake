@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tecstar StockTech - Premium Inventory Management</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Outfit:wght@100..900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-bar">
+                <div class="top-actions">
+                    <input type="file" id="inventory-file" accept=".csv" style="display: none;">
+                    <button class="btn btn-primary" id="sync-btn">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                        Sync from API
+                    </button>
+
+                </div>
+            </header>
+
+            <section class="content-wrapper">
+                <div class="page-header">
+                    <h1>Stock Take</h1>
+                    <p class="subtitle">Complete your inventory count efficiently.</p>
+                </div>
+
+                <!-- Filters -->
+                <div class="filter-section">
+                    <div class="filter-group">
+                        <label>Employee</label>
+                        <select id="user-select" disabled>
+                            <option value="">Sync to load employees…</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Location</label>
+                        <select id="location-select" disabled>
+                            <option value="">Select Location</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Group</label>
+                        <div class="multi-select" id="category-multiselect">
+                            <button class="multi-select-trigger" type="button" id="category-trigger" disabled>
+                                <span id="category-label">Select Groups</span>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                            </button>
+                            <div class="multi-select-panel" id="category-panel"></div>
+                        </div>
+                    </div>
+                    <div class="filter-group">
+                        <label>Categories in selected group</label>
+                        <div class="category-info-box" id="category-info">
+                            <span class="category-info-empty">Select a group to see its categories</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Scan Input -->
+                <div class="scan-section">
+                    <div class="scan-input-group">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="11" y1="8" x2="11" y2="16"/><line x1="15" y1="8" x2="15" y2="16"/><line x1="3" y1="12" x2="21" y2="12" stroke-dasharray="2 2"/></svg>
+                        <input type="text" id="upc-input" placeholder="Scan or type UPC code..." disabled autocomplete="off">
+                        <button class="btn btn-secondary" id="clear-scan-btn" disabled>Clear All</button>
+                    </div>
+                    <span id="scan-feedback" class="scan-feedback"></span>
+                </div>
+
+                <!-- Expected Items -->
+                <div id="expected-section" style="display:none">
+                    <div class="expected-header">
+                        <span class="expected-title">Items to Scan</span>
+                        <span class="expected-count" id="expected-count"></span>
+                    </div>
+                    <div class="expected-list" id="expected-list"></div>
+                </div>
+
+                <!-- Stats/Summary -->
+                <div class="inventory-stats">
+                    <div class="stat-card">
+                        <span class="label">Total Scanned</span>
+                        <span class="value" id="total-items">0</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="label">Not Found</span>
+                        <span class="value" id="pending-items">0</span>
+                    </div>
+                </div>
+
+                <!-- Scan History -->
+                <div class="scan-history" id="scan-history" style="display:none">
+                    <div class="scan-history-header">Last Scanned</div>
+                    <div class="scan-history-list" id="scan-history-list"></div>
+                </div>
+
+                <!-- Data Table -->
+                <div class="table-container">
+                    <table id="inventory-table">
+                        <thead>
+                            <tr>
+                                <th>UPC / Serial</th>
+                                <th>Product Name</th>
+                                <th>Category</th>
+                                <th>Expected Stock</th>
+                                <th>Scanned</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventory-body">
+                            <tr class="empty-state">
+                                <td colspan="6">Upload a CSV file, then scan items</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+    <!-- Review Modal -->
+    <div class="modal-overlay" id="review-overlay" style="display:none">
+        <div class="modal-card review-card">
+            <div class="modal-header">
+                <span>Review Before Submitting</span>
+                <button class="btn-icon" id="review-close">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            <div class="review-subtitle" id="review-subtitle"></div>
+            <div class="modal-body review-body" id="review-body"></div>
+            <div class="modal-footer review-footer">
+                <button class="btn btn-secondary" id="review-cancel">Cancel</button>
+                <button class="btn btn-primary" id="review-confirm" disabled>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    Confirm &amp; Send
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay" id="settings-overlay" style="display:none">
+        <div class="modal-card">
+            <div class="modal-header">
+                <span>Settings</span>
+                <button class="btn-icon" id="settings-close">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <label class="modal-label">Google Apps Script URL</label>
+                <p class="modal-hint">Deploy the <code>google-apps-script.gs</code> file as a Web App and paste the URL here. Data will be sent to your Google Sheet after each submission.</p>
+                <input type="url" id="sheets-url-input" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" id="settings-save">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Progress Overlay -->
+    <div class="progress-overlay" id="progress-overlay" style="display:none">
+        <div class="progress-card">
+            <div class="progress-header">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                <span>Syncing from RepairShopr</span>
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill" id="progress-bar"></div>
+            </div>
+            <p class="progress-text" id="progress-text">Connecting…</p>
+            <button class="btn btn-secondary" id="progress-cancel">Cancel</button>
+        </div>
+    </div>
+
+    <!-- FAB Group -->
+    <div class="fab-group">
+        <button class="fab-sheets" id="sheets-btn" disabled title="Submit results">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            Submit
+        </button>
+        <button class="fab-export" id="export-btn" disabled title="Export scanned items">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            Export
+        </button>
+    </div>
+    <!-- Login Gate -->
+    <div id="login-gate" style="display:none">
+        <div class="login-card">
+            <div class="login-logo">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="11" y1="8" x2="11" y2="16"/><line x1="15" y1="8" x2="15" y2="16"/></svg>
+            </div>
+            <h2 class="login-title">StockTech</h2>
+            <p class="login-subtitle">Enter your password to continue</p>
+            <div class="login-field">
+                <input type="password" id="login-input" placeholder="Password" autocomplete="current-password">
+            </div>
+            <p class="login-error" id="login-error"></p>
+            <button class="btn btn-primary login-btn" id="login-btn">Unlock</button>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        const HASH = '76c2675a2bccf242d78cf2b4430b8a40cac763fc60936eba3e39dffce12c11cd';
+        const SESSION_KEY = 'stt_auth';
+
+        async function sha256(str) {
+            const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+            return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        function showApp() {
+            document.getElementById('login-gate').style.display = 'none';
+            document.querySelector('.app-container').style.display = '';
+        }
+
+        function showLogin() {
+            document.getElementById('login-gate').style.display = 'flex';
+            document.querySelector('.app-container').style.display = 'none';
+            setTimeout(() => document.getElementById('login-input').focus(), 50);
+        }
+
+        async function attempt() {
+            const val = document.getElementById('login-input').value;
+            const hash = await sha256(val);
+            if (hash === HASH) {
+                sessionStorage.setItem(SESSION_KEY, '1');
+                showApp();
+            } else {
+                const err = document.getElementById('login-error');
+                err.textContent = 'Incorrect password.';
+                document.getElementById('login-input').value = '';
+                document.getElementById('login-input').focus();
+                setTimeout(() => { err.textContent = ''; }, 2500);
+            }
+        }
+
+        document.getElementById('login-btn').addEventListener('click', attempt);
+        document.getElementById('login-input').addEventListener('keydown', e => {
+            if (e.key === 'Enter') attempt();
+        });
+
+        if (sessionStorage.getItem(SESSION_KEY) === '1') {
+            showApp();
+        } else {
+            showLogin();
+        }
+    })();
+    </script>
+
+    <script src="main.js"></script>
+</body>
+</html>
